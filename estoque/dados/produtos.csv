@@ -1,0 +1,43 @@
+produto,descricao,categoria,custo,preco,prazo_dias
+P001,Cadeira Básico,Escritório,155.57,244.97,15
+P002,Cadeira Plus,Escritório,201.89,329.39,30
+P003,Cadeira Pro,Escritório,441.06,604.96,30
+P004,Mesa Básico,Escritório,328.0,475.36,10
+P005,Mesa Plus,Escritório,489.31,761.63,10
+P006,Mesa Pro,Escritório,118.15,206.27,5
+P007,Luminária Básico,Escritório,231.79,414.9,5
+P008,Luminária Plus,Escritório,464.98,758.71,5
+P009,Luminária Pro,Escritório,296.23,410.41,5
+P010,Suporte Básico,Escritório,232.09,416.16,5
+P011,Suporte Plus,Escritório,96.73,131.74,15
+P012,Suporte Pro,Escritório,210.77,358.71,10
+P013,Monitor Básico,Informática,111.05,161.87,15
+P014,Monitor Plus,Informática,657.91,1176.68,21
+P015,Monitor Pro,Informática,544.36,902.03,10
+P016,Teclado Básico,Informática,554.68,750.15,30
+P017,Teclado Plus,Informática,41.9,60.73,7
+P018,Teclado Pro,Informática,117.67,164.95,21
+P019,Mouse Básico,Informática,265.28,383.71,7
+P020,Mouse Plus,Informática,530.41,854.27,21
+P021,Mouse Pro,Informática,649.49,900.86,10
+P022,Headset Básico,Informática,203.22,308.09,21
+P023,Headset Plus,Informática,595.92,822.15,10
+P024,Headset Pro,Informática,177.1,314.32,15
+P025,Caixa Básico,Embalagem,35.43,53.96,30
+P026,Caixa Plus,Embalagem,26.85,42.62,21
+P027,Caixa Pro,Embalagem,28.65,39.7,30
+P028,Fita Básico,Embalagem,22.61,31.52,21
+P029,Fita Plus,Embalagem,43.79,68.59,10
+P030,Fita Pro,Embalagem,21.84,36.13,7
+P031,Etiqueta Básico,Embalagem,4.91,7.4,10
+P032,Etiqueta Plus,Embalagem,14.18,19.84,30
+P033,Etiqueta Pro,Embalagem,35.94,49.43,30
+P034,Detergente Básico,Limpeza,21.53,29.5,30
+P035,Detergente Plus,Limpeza,26.27,43.04,10
+P036,Detergente Pro,Limpeza,6.24,11.18,5
+P037,Papel toalha Básico,Limpeza,11.05,15.49,21
+P038,Papel toalha Plus,Limpeza,20.68,33.52,10
+P039,Papel toalha Pro,Limpeza,27.82,38.25,15
+P040,Desinfetante Básico,Limpeza,24.06,36.94,15
+P041,Desinfetante Plus,Limpeza,7.98,13.63,21
+P042,Desinfetante Pro,Limpeza,21.36,30.77,5
