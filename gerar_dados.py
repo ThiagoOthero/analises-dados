@@ -1,8 +1,11 @@
 """Gera os dados fictícios de RH e de estoque. A semente é fixa: roda sempre igual."""
+from math import ceil
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from estoque.politica import percorrer
 
 PASTA = Path(__file__).parent
 INICIO, FIM = pd.Timestamp("2023-01-01"), pd.Timestamp("2025-12-31")
@@ -83,11 +86,24 @@ def gerar_estoque():
     return produtos, demanda[demanda["quantidade"] > 0].sort_values(["data", "produto"])
 
 
+def gerar_saldo(produtos, demanda):
+    """Saldo diário de 2025 com a regra atual: repor quando sobram 30 dias da venda média de 2024."""
+    diaria = (demanda.pivot(index="data", columns="produto", values="quantidade")
+              .reindex(pd.date_range("2024-01-01", FIM)).fillna(0).astype(int))
+    partes = []
+    for produto, prazo in zip(produtos["produto"], produtos["prazo_dias"]):
+        media, ano = diaria.loc[:"2024", produto].mean(), diaria.loc["2025":, produto]
+        dias = percorrer(ano, prazo, ceil(30 * media), max(1, ceil(15 * media)))
+        partes.append(pd.DataFrame(dias, columns=["vendido", "saldo", "a_caminho"]).assign(data=ano.index, produto=produto))
+    return pd.concat(partes)[["data", "produto", "vendido", "saldo", "a_caminho"]].sort_values(["data", "produto"])
+
+
 if __name__ == "__main__":
     funcionarios, ausencias = gerar_rh()
     produtos, demanda = gerar_estoque()
     for pasta, nome, tabela in [("rh", "funcionarios", funcionarios), ("rh", "ausencias", ausencias),
-                                ("estoque", "produtos", produtos), ("estoque", "demanda", demanda)]:
+                                ("estoque", "produtos", produtos), ("estoque", "demanda", demanda),
+                                ("estoque", "saldo", gerar_saldo(produtos, demanda))]:
         destino = PASTA / pasta / "dados"
         destino.mkdir(exist_ok=True)
         tabela.to_csv(destino / f"{nome}.csv", index=False)

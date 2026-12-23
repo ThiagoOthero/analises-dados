@@ -24,17 +24,21 @@ def ponto_de_pedido(diaria, prazo, nivel):
     return ceil(diaria.mean() * prazo + seguranca)
 
 
-def simular(demanda, prazo, ponto, lote):
+def percorrer(demanda, prazo, ponto, lote):
     """Percorre os dias: chega o pedido, vende, e pede um lote quando o estoque mais o que está a caminho
-    cai até o ponto. Venda sem estoque é perdida."""
+    cai até o ponto. Venda sem estoque é perdida. Devolve vendido, saldo e a caminho no fim de cada dia."""
     estoque, a_caminho = ponto + lote, {}
-    atendido = saldo = 0
     for dia, pedida in enumerate(demanda):
         estoque += a_caminho.pop(dia, 0)
         vendida = min(estoque, pedida)
         estoque -= vendida
-        atendido += vendida
-        saldo += estoque
         while estoque + sum(a_caminho.values()) <= ponto:
             a_caminho[dia + prazo] = a_caminho.get(dia + prazo, 0) + lote
-    return {"demanda": int(sum(demanda)), "atendido": int(atendido), "estoque_medio": saldo / len(demanda)}
+        yield vendida, estoque, sum(a_caminho.values())
+
+
+def simular(demanda, prazo, ponto, lote):
+    """Resume a simulação de um produto."""
+    dias = list(percorrer(demanda, prazo, ponto, lote))
+    return {"demanda": int(sum(demanda)), "atendido": int(sum(d[0] for d in dias)),
+            "estoque_medio": sum(d[1] for d in dias) / len(dias)}
