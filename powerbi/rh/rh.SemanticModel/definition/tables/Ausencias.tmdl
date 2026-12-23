@@ -1,0 +1,34 @@
+table Ausencias
+
+	column matricula
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: matricula
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: data
+
+	column dias
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: dias
+
+	column motivo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: motivo
+
+	partition Ausencias = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents("https://raw.githubusercontent.com/ThiagoOthero/analises-dados/main/rh/dados/ausencias.csv"), [Delimiter = ",", Encoding = 65001]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Tipos = Table.TransformColumnTypes(Cabecalho, {{"matricula", Int64.Type}, {"data", type date}, {"dias", Int64.Type}, {"motivo", type text}}, "en-US")
+				in
+					Tipos

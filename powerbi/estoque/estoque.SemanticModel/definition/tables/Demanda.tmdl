@@ -1,0 +1,29 @@
+table Demanda
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: data
+
+	column produto
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: produto
+
+	column quantidade
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: quantidade
+
+	partition Demanda = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents("https://raw.githubusercontent.com/ThiagoOthero/analises-dados/main/estoque/dados/demanda.csv"), [Delimiter = ",", Encoding = 65001]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Tipos = Table.TransformColumnTypes(Cabecalho, {{"data", type date}, {"produto", type text}, {"quantidade", Int64.Type}}, "en-US")
+				in
+					Tipos

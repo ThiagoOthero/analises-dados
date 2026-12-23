@@ -1,0 +1,51 @@
+table Produtos
+
+	column produto
+		dataType: string
+		summarizeBy: none
+		sourceColumn: produto
+
+	column descricao
+		dataType: string
+		summarizeBy: none
+		sourceColumn: descricao
+
+	column categoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: categoria
+
+	column custo
+		dataType: double
+		summarizeBy: none
+		sourceColumn: custo
+
+	column preco
+		dataType: double
+		summarizeBy: none
+		sourceColumn: preco
+
+	column prazo_dias
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: prazo_dias
+
+	column classe =
+			VAR atual = [Consumo a custo]
+			VAR produtos = ADDCOLUMNS(ALL(Produtos), "@consumo", [Consumo a custo])
+			VAR total = SUMX(produtos, [@consumo])
+			VAR antes = SUMX(FILTER(produtos, [@consumo] > atual), [@consumo])
+			RETURN
+				SWITCH(TRUE(), antes < 0.80 * total, "A", antes < 0.95 * total, "B", "C")
+		dataType: string
+		summarizeBy: none
+
+	partition Produtos = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents("https://raw.githubusercontent.com/ThiagoOthero/analises-dados/main/estoque/dados/produtos.csv"), [Delimiter = ",", Encoding = 65001]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Tipos = Table.TransformColumnTypes(Cabecalho, {{"produto", type text}, {"descricao", type text}, {"categoria", type text}, {"custo", type number}, {"preco", type number}, {"prazo_dias", Int64.Type}}, "en-US")
+				in
+					Tipos

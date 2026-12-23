@@ -1,0 +1,113 @@
+table Medidas
+
+	/// Pessoas ativas no último dia do período.
+	measure 'Ativos no fim' =
+			VAR fim = MAX(Calendario[Data])
+			RETURN
+				COUNTROWS(
+					FILTER(
+						Funcionarios,
+						Funcionarios[admissao] <= fim
+							&& (ISBLANK(Funcionarios[desligamento]) || Funcionarios[desligamento] > fim)
+					)
+				)
+		formatString: #,0
+
+	/// Pessoas ativas quando o período começou.
+	measure 'Ativos no início' =
+			VAR inicio = MIN(Calendario[Data])
+			RETURN
+				COUNTROWS(
+					FILTER(
+						Funcionarios,
+						Funcionarios[admissao] < inicio
+							&& (ISBLANK(Funcionarios[desligamento]) || Funcionarios[desligamento] >= inicio)
+					)
+				)
+		formatString: #,0
+
+	/// Pessoas admitidas no período.
+	measure 'Admissões' =
+			VAR inicio = MIN(Calendario[Data])
+			VAR fim = MAX(Calendario[Data])
+			RETURN
+				COUNTROWS(FILTER(Funcionarios, Funcionarios[admissao] >= inicio && Funcionarios[admissao] <= fim))
+		formatString: #,0
+
+	/// Desligamentos no período.
+	measure 'Saídas' =
+			VAR inicio = MIN(Calendario[Data])
+			VAR fim = MAX(Calendario[Data])
+			RETURN
+				COUNTROWS(FILTER(Funcionarios, Funcionarios[desligamento] >= inicio && Funcionarios[desligamento] <= fim))
+		formatString: #,0
+
+	/// Média mensal entre o quadro do começo e o do fim de cada mês.
+	measure 'Quadro médio' =
+			AVERAGEX(
+				VALUES(Calendario[AnoMes]),
+				([Ativos no início] + [Ativos no fim]) / 2
+			)
+		formatString: #,0.0
+
+	/// Saídas dos últimos 12 meses sobre o quadro médio do mesmo período. Fica vazio enquanto não há 12 meses de base.
+	measure 'Turnover 12 meses' =
+			VAR ultimos = DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -12, MONTH)
+			RETURN
+				IF(
+					COUNTROWS(ultimos) >= 365,
+					DIVIDE(CALCULATE([Saídas], ultimos), CALCULATE([Quadro médio], ultimos))
+				)
+		formatString: 0.0%
+
+	/// Dias de segunda a sexta em que cada pessoa tinha contrato.
+	measure 'Dias úteis contratados' =
+			VAR inicio = MIN(Calendario[Data])
+			VAR fim = MAX(Calendario[Data])
+			RETURN
+				SUMX(
+					Funcionarios,
+					VAR de = MAX(Funcionarios[admissao], inicio)
+					VAR ate = MIN(COALESCE(Funcionarios[desligamento], fim), fim)
+					RETURN
+						IF(de <= ate, NETWORKDAYS(de, ate))
+				)
+		formatString: #,0
+
+	/// Dias ausentes sobre dias úteis contratados.
+	measure 'Absenteísmo' =
+			DIVIDE(SUM(Ausencias[dias]), [Dias úteis contratados])
+		formatString: 0.0%
+
+	/// Absenteísmo dos últimos 12 meses.
+	measure 'Absenteísmo 12 meses' =
+			CALCULATE([Absenteísmo], DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -12, MONTH))
+		formatString: 0.0%
+
+	/// Parte das saídas de quem tinha até um ano de casa.
+	measure 'Saídas no primeiro ano' =
+			VAR inicio = MIN(Calendario[Data])
+			VAR fim = MAX(Calendario[Data])
+			VAR cedo =
+				COUNTROWS(
+					FILTER(
+						Funcionarios,
+						Funcionarios[desligamento] >= inicio
+							&& Funcionarios[desligamento] <= fim
+							&& DATEDIFF(Funcionarios[admissao], Funcionarios[desligamento], DAY) <= 365
+					)
+				)
+			RETURN
+				DIVIDE(cedo, [Saídas])
+		formatString: 0%
+
+	column Vazia
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Vazia]
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW("Vazia", BLANK())

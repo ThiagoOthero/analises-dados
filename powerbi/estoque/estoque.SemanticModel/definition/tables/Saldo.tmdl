@@ -1,0 +1,39 @@
+table Saldo
+
+	column data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: data
+
+	column produto
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: produto
+
+	column vendido
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: vendido
+
+	column saldo
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: saldo
+
+	column a_caminho
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: a_caminho
+
+	partition Saldo = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents("https://raw.githubusercontent.com/ThiagoOthero/analises-dados/main/estoque/dados/saldo.csv"), [Delimiter = ",", Encoding = 65001]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Tipos = Table.TransformColumnTypes(Cabecalho, {{"data", type date}, {"produto", type text}, {"vendido", Int64.Type}, {"saldo", Int64.Type}, {"a_caminho", Int64.Type}}, "en-US")
+				in
+					Tipos

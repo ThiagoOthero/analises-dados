@@ -1,0 +1,15 @@
+relationship Demanda_data
+	fromColumn: Demanda.data
+	toColumn: Calendario.Data
+
+relationship Demanda_produto
+	fromColumn: Demanda.produto
+	toColumn: Produtos.produto
+
+relationship Saldo_data
+	fromColumn: Saldo.data
+	toColumn: Calendario.Data
+
+relationship Saldo_produto
+	fromColumn: Saldo.produto
+	toColumn: Produtos.produto

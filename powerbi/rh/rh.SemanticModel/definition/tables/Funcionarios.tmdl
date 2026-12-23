@@ -1,0 +1,66 @@
+table Funcionarios
+
+	column matricula
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: matricula
+
+	column area
+		dataType: string
+		summarizeBy: none
+		sourceColumn: area
+
+	column salario
+		dataType: double
+		summarizeBy: none
+		sourceColumn: salario
+
+	column admissao
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: admissao
+
+	column desligamento
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: desligamento
+
+	column tipo_desligamento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo_desligamento
+
+	column 'Tempo de casa' =
+			VAR dias = DATEDIFF(Funcionarios[admissao], Funcionarios[desligamento], DAY)
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(Funcionarios[desligamento]), BLANK(),
+					dias <= 90, "até 90 dias",
+					dias <= 365, "91 dias a 1 ano",
+					dias <= 1095, "1 a 3 anos",
+					"mais de 3 anos"
+				)
+		dataType: string
+		summarizeBy: none
+		sortByColumn: 'Ordem do tempo de casa'
+
+	column 'Ordem do tempo de casa' =
+			VAR dias = DATEDIFF(Funcionarios[admissao], Funcionarios[desligamento], DAY)
+			RETURN
+				IF(ISBLANK(Funcionarios[desligamento]), 0, IF(dias <= 90, 1, IF(dias <= 365, 2, IF(dias <= 1095, 3, 4))))
+		dataType: int64
+		isHidden
+		summarizeBy: none
+
+	partition Funcionarios = m
+		mode: import
+		source =
+				let
+					Fonte = Csv.Document(Web.Contents("https://raw.githubusercontent.com/ThiagoOthero/analises-dados/main/rh/dados/funcionarios.csv"), [Delimiter = ",", Encoding = 65001]),
+					Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+					Tipos = Table.TransformColumnTypes(Cabecalho, {{"matricula", Int64.Type}, {"area", type text}, {"salario", type number}, {"admissao", type date}, {"desligamento", type date}, {"tipo_desligamento", type text}}, "en-US")
+				in
+					Tipos

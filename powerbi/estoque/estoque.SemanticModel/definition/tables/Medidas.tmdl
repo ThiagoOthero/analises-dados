@@ -1,0 +1,111 @@
+table Medidas
+
+	/// Unidades pedidas pelos clientes, atendidas ou não.
+	measure 'Demanda' =
+			SUM(Demanda[quantidade])
+		formatString: #,0
+
+	/// Demanda do último ano a preço de custo. É a base da curva ABC.
+	measure 'Consumo a custo' =
+			CALCULATE(
+				SUMX(Demanda, Demanda[quantidade] * RELATED(Produtos[custo])),
+				Calendario[Ano] = 2025
+			)
+		formatString: #,0
+
+	/// Média por dia nos últimos 90 dias.
+	measure 'Demanda diária' =
+			VAR janela = DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -90, DAY)
+			RETURN
+				DIVIDE(CALCULATE([Demanda], janela), 90)
+		formatString: #,0.0
+
+	/// Quanto a demanda varia de um dia para o outro nos últimos 90 dias. Dia sem venda conta como zero.
+	measure 'Desvio diário' =
+			VAR janela = DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -90, DAY)
+			RETURN
+				CALCULATE(STDEVX.P(VALUES(Calendario[Data]), [Demanda] + 0), janela)
+		formatString: #,0.0
+
+	/// Unidades em estoque no último dia do período. Saldo não se soma entre dias.
+	measure 'Saldo' =
+			CALCULATE(SUM(Saldo[saldo]), LASTDATE(Saldo[data]))
+		formatString: #,0
+
+	/// Estoque mais o que já foi pedido ao fornecedor.
+	measure 'Saldo e a caminho' =
+			[Saldo] + CALCULATE(SUM(Saldo[a_caminho]), LASTDATE(Saldo[data]))
+		formatString: #,0
+
+	/// Saldo do último dia a preço de custo.
+	measure 'Valor em estoque' =
+			SUMX(Produtos, [Saldo] * Produtos[custo])
+		formatString: "R$" #,0
+
+	/// Dias que o estoque atual dura no ritmo dos últimos 90 dias.
+	measure 'Cobertura' =
+			DIVIDE(
+				[Valor em estoque],
+				SUMX(Produtos, [Demanda diária] * Produtos[custo])
+			)
+		formatString: #,0
+
+	/// Demanda durante o prazo do fornecedor mais o estoque de segurança. Só faz sentido para um produto.
+	measure 'Ponto de pedido' =
+			IF(
+				HASONEVALUE(Produtos[produto]),
+				VAR prazo = SELECTEDVALUE(Produtos[prazo_dias])
+				VAR nivel = SWITCH(SELECTEDVALUE(Produtos[classe]), "A", 0.98, "B", 0.95, 0.90)
+				VAR seguranca = NORM.S.INV(nivel) * [Desvio diário] * SQRT(prazo)
+				RETURN
+					ROUNDUP([Demanda diária] * prazo + seguranca, 0)
+			)
+		formatString: #,0
+
+	/// O que falta para voltar ao ponto de pedido com mais 15 dias de venda.
+	measure 'Compra sugerida' =
+			SUMX(
+				VALUES(Produtos[produto]),
+				VAR posicao = [Saldo e a caminho]
+				VAR ponto = [Ponto de pedido]
+				RETURN
+					IF(posicao <= ponto, ROUNDUP(ponto + 15 * [Demanda diária] - posicao, 0))
+			)
+		formatString: #,0
+
+	/// Produtos cujo estoque, somado ao que está a caminho, já chegou ao ponto de pedido.
+	measure 'Produtos para repor' =
+			COUNTROWS(FILTER(VALUES(Produtos[produto]), [Saldo e a caminho] <= [Ponto de pedido])) + 0
+		formatString: #,0
+
+	/// Valor vendido sobre o valor pedido pelos clientes, nos dias com saldo registrado.
+	measure 'Demanda atendida' =
+			VAR vendido = SUMX(Saldo, Saldo[vendido] * RELATED(Produtos[preco]))
+			VAR pedido =
+				CALCULATE(
+					SUMX(Demanda, Demanda[quantidade] * RELATED(Produtos[preco])),
+					KEEPFILTERS(Calendario[Ano] = 2025)
+				)
+			RETURN
+				DIVIDE(vendido, pedido)
+		formatString: 0.0%
+
+	/// Valor pedido pelos clientes que o estoque não atendeu.
+	measure 'Venda perdida' =
+			CALCULATE(
+				SUMX(Demanda, Demanda[quantidade] * RELATED(Produtos[preco])),
+				KEEPFILTERS(Calendario[Ano] = 2025)
+			)
+				- SUMX(Saldo, Saldo[vendido] * RELATED(Produtos[preco]))
+		formatString: "R$" #,0
+
+	column Vazia
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Vazia]
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW("Vazia", BLANK())

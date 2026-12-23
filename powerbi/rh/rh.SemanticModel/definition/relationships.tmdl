@@ -1,0 +1,7 @@
+relationship Ausencias_matricula
+	fromColumn: Ausencias.matricula
+	toColumn: Funcionarios.matricula
+
+relationship Ausencias_data
+	fromColumn: Ausencias.data
+	toColumn: Calendario.Data

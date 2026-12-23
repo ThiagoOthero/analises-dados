@@ -1,0 +1,55 @@
+table Calendario
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Data]
+
+	column Ano
+		dataType: int64
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Ano]
+
+	column Mês
+		dataType: string
+		sortByColumn: AnoMes
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Mês]
+
+	column AnoMes
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [AnoMes]
+
+	column 'Início do mês'
+		dataType: dateTime
+		formatString: mmm yy
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Início do mês]
+
+	partition Calendario = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS(
+					ADDCOLUMNS(
+						CALENDAR(DATE(2023, 1, 1), DATE(2025, 12, 31)),
+						"Ano", YEAR([Date]),
+						"Mês", FORMAT([Date], "mmm yy", "pt-BR"),
+						"AnoMes", YEAR([Date]) * 100 + MONTH([Date]),
+						"Início do mês", DATE(YEAR([Date]), MONTH([Date]), 1)
+					),
+					"Data", [Date],
+					"Ano", [Ano],
+					"Mês", [Mês],
+					"AnoMes", [AnoMes],
+					"Início do mês", [Início do mês]
+				)
